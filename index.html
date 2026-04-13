@@ -1,0 +1,2455 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orbit Coffee - POS System</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #05060B;
+            --bg-secondary: #0B0E16;
+            --bg-card: #11141F;
+            --accent: #2F6BFF;
+            --accent-glow: rgba(47, 107, 255, 0.3);
+            --text-primary: #F4F6FF;
+            --text-secondary: #A7B1C8;
+            --border: rgba(255, 255, 255, 0.08);
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --glass: rgba(17, 20, 31, 0.85);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+        }
+
+        .glass-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+
+        .neon-glow {
+            box-shadow: 0 0 40px var(--accent-glow), 0 0 80px rgba(47, 107, 255, 0.1);
+        }
+
+        .neon-text {
+            text-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .app-container {
+            display: none;
+            min-height: 100vh;
+            display: flex;
+        }
+
+        .app-container.active {
+            display: flex;
+        }
+
+        .login-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(ellipse at top right, rgba(47, 107, 255, 0.15) 0%, transparent 50%),
+                        radial-gradient(ellipse at bottom left, rgba(47, 107, 255, 0.1) 0%, transparent 40%),
+                        var(--bg-primary);
+            position: relative;
+        }
+
+        .login-page::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(47, 107, 255, 0.03) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(47, 107, 255, 0.03) 0%, transparent 40%);
+            pointer-events: none;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            padding: 48px;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .login-logo {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 24px;
+            background: linear-gradient(135deg, var(--accent) 0%, #1E4FD8 100%);
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            box-shadow: 0 8px 32px rgba(47, 107, 255, 0.4);
+        }
+
+        .login-title {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .login-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 14px 18px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 15px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.15);
+        }
+
+        .form-input::placeholder {
+            color: rgba(167, 177, 200, 0.5);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px 24px;
+            background: linear-gradient(135deg, var(--accent) 0%, #1E4FD8 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(47, 107, 255, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.1);
+            box-shadow: none;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+        }
+
+        .btn-success:hover {
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger) 0%, #DC2626 100%);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 8px 24px rgba(239, 68, 68, 0.4);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, var(--warning) 0%, #D97706 100%);
+        }
+
+        .btn-sm {
+            padding: 8px 14px;
+            font-size: 13px;
+            border-radius: 8px;
+            width: auto;
+        }
+
+        .btn-icon {
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            z-index: 100;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar.open {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sidebar-logo-icon {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, var(--accent) 0%, #1E4FD8 100%);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .sidebar-logo-text {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .sidebar-user {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent) 0%, #1E4FD8 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .user-info {
+            flex: 1;
+        }
+
+        .user-name {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .user-role {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: capitalize;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 16px 12px;
+            overflow-y: auto;
+        }
+
+        .nav-section {
+            margin-bottom: 8px;
+        }
+
+        .nav-section-title {
+            padding: 8px 16px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 4px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .nav-item:hover {
+            background: rgba(255,255,255,0.03);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background: rgba(47, 107, 255, 0.15);
+            color: var(--accent);
+        }
+
+        .nav-item svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .sidebar-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .top-bar {
+            height: 72px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .top-bar-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .shift-badge {
+            padding: 8px 16px;
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--success);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .shift-badge.closed {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: rgba(239, 68, 68, 0.3);
+            color: var(--danger);
+        }
+
+        .content-area {
+            flex: 1;
+            padding: 32px;
+            overflow-y: auto;
+        }
+
+        .page-section {
+            display: none;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent) 0%, transparent 100%);
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .stat-change {
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .stat-change.positive {
+            color: var(--success);
+        }
+
+        .stat-change.negative {
+            color: var(--danger);
+        }
+
+        .card {
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .data-table th {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .data-table td {
+            font-size: 14px;
+        }
+
+        .data-table tr:hover td {
+            background: rgba(255,255,255,0.02);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+        }
+
+        .badge-info {
+            background: rgba(47, 107, 255, 0.15);
+            color: var(--accent);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 24px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            width: 100%;
+            max-width: 520px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .modal-header {
+            padding: 24px 24px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: none;
+            background: rgba(255,255,255,0.05);
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .modal-close:hover {
+            background: rgba(255,255,255,0.1);
+            color: var(--text-primary);
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .modal-footer {
+            padding: 0 24px 24px;
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        .modal-footer .btn {
+            width: auto;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        select.form-input {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23A7B1C8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 40px;
+        }
+
+        textarea.form-input {
+            min-height: 100px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        /* Kasir Page - FIXED */
+        .kasir-layout {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 24px;
+            height: calc(100vh - 136px);
+            align-items: stretch;
+        }
+
+        .menu-section {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-height: 0;
+            padding: 20px;
+        }
+
+        .menu-categories {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            flex-shrink: 0;
+        }
+
+        .category-btn {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .category-btn:hover {
+            background: rgba(255,255,255,0.06);
+            color: var(--text-primary);
+        }
+
+        .category-btn.active {
+            background: rgba(47, 107, 255, 0.15);
+            border-color: rgba(47, 107, 255, 0.4);
+            color: var(--accent);
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 16px;
+            overflow-y: auto;
+            padding-right: 8px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .menu-item {
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .menu-item:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+        }
+
+        .menu-item-image {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, rgba(47, 107, 255, 0.2) 0%, rgba(47, 107, 255, 0.05) 100%);
+            border-radius: 16px;
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+        }
+
+        .menu-item-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .menu-item-price {
+            font-size: 13px;
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .cart-section {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-height: 0;
+            padding: 0;
+            height: calc(100vh - 136px);
+        }
+
+        .cart-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .cart-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .cart-items {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            min-height: 0;
+        }
+
+        .cart-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: rgba(255,255,255,0.02);
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+
+        .cart-item-info {
+            flex: 1;
+        }
+
+        .cart-item-name {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .cart-item-price {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .cart-item-qty {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .qty-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            border: none;
+            background: rgba(255,255,255,0.06);
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            font-weight: 600;
+        }
+
+        .qty-btn:hover {
+            background: rgba(47, 107, 255, 0.2);
+        }
+
+        .cart-item-total {
+            font-size: 14px;
+            font-weight: 600;
+            min-width: 80px;
+            text-align: right;
+        }
+
+        .cart-item-delete {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .cart-item-delete:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .cart-footer {
+            padding: 20px 24px;
+            border-top: 1px solid var(--border);
+            flex-shrink: 0;
+            overflow-y: auto;
+            max-height: 45%;
+        }
+
+        .cart-summary {
+            margin-bottom: 16px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .summary-row.total {
+            font-size: 18px;
+            font-weight: 700;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            margin-top: 12px;
+        }
+
+        .payment-methods {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .payment-btn {
+            padding: 14px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .payment-btn:hover {
+            background: rgba(255,255,255,0.06);
+        }
+
+        .payment-btn.active {
+            background: rgba(47, 107, 255, 0.15);
+            border-color: rgba(47, 107, 255, 0.4);
+            color: var(--accent);
+        }
+
+        .quick-cash {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .quick-cash-btn {
+            padding: 10px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .quick-cash-btn:hover {
+            background: rgba(255,255,255,0.06);
+            color: var(--text-primary);
+        }
+
+        .cash-input-group {
+            margin-bottom: 16px;
+        }
+
+        .cash-input {
+            text-align: right;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .change-display {
+            text-align: center;
+            padding: 16px;
+            background: rgba(16, 185, 129, 0.1);
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+
+        .change-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .change-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--success);
+        }
+
+        /* Shift Page */
+        .shift-status {
+            text-align: center;
+            padding: 48px;
+        }
+
+        .shift-icon {
+            width: 100px;
+            height: 100px;
+            background: rgba(47, 107, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            margin: 0 auto 24px;
+        }
+
+        .shift-status-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .shift-status-text {
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+        }
+
+        .shift-form {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .shift-info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .shift-info-item {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .shift-info-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .shift-info-value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 64px 24px;
+        }
+
+        .empty-icon {
+            width: 80px;
+            height: 80px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            margin: 0 auto 20px;
+        }
+
+        .empty-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .empty-text {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 48px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(47, 107, 255, 0.2);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            padding: 16px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 300px;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast svg {
+            flex-shrink: 0;
+        }
+
+        .toast span {
+            flex: 1;
+        }
+
+        .toast-success {
+            border-left: 3px solid var(--success);
+        }
+
+        .toast-error {
+            border-left: 3px solid var(--danger);
+        }
+
+        .toast-warning {
+            border-left: 3px solid var(--warning);
+        }
+
+        @media print {
+            .sidebar, .top-bar, .menu-section, .payment-methods, .quick-cash, .cart-footer .btn {
+                display: none !important;
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .cart-section {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .kasir-layout {
+                grid-template-columns: 1fr;
+                height: auto;
+                gap: 16px;
+            }
+            .menu-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+                max-height: 400px;
+            }
+            .cart-section {
+                height: auto;
+                max-height: 500px;
+            }
+            .cart-footer {
+                max-height: none;
+            }
+            .grid-4 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            .login-card {
+                padding: 32px 24px;
+                margin: 16px;
+            }
+            .kasir-layout {
+                grid-template-columns: 1fr;
+            }
+            .menu-grid {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            }
+            .menu-section {
+                padding: 12px;
+            }
+            .top-bar {
+                padding: 0 16px;
+            }
+            .content-area {
+                padding: 16px;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .receipt {
+            background: white;
+            color: black;
+            padding: 24px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+
+        .receipt-header {
+            text-align: center;
+            margin-bottom: 16px;
+            border-bottom: 1px dashed #000;
+            padding-bottom: 16px;
+        }
+
+        .receipt-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .receipt-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .receipt-total {
+            border-top: 1px dashed #000;
+            margin-top: 12px;
+            padding-top: 12px;
+            font-weight: bold;
+        }
+
+        .receipt-footer {
+            text-align: center;
+            margin-top: 16px;
+            border-top: 1px dashed #000;
+            padding-top: 16px;
+        }
+
+        .recipe-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: rgba(255,255,255,0.02);
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+
+        .recipe-item select,
+        .recipe-item input {
+            flex: 1;
+        }
+
+        .recipe-item .btn-icon {
+            flex-shrink: 0;
+        }
+
+        .report-card {
+            padding: 24px;
+        }
+
+        .report-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .report-period {
+            display: flex;
+            gap: 8px;
+        }
+
+        .period-btn {
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .period-btn:hover {
+            background: rgba(255,255,255,0.06);
+        }
+
+        .period-btn.active {
+            background: rgba(47, 107, 255, 0.15);
+            border-color: rgba(47, 107, 255, 0.4);
+            color: var(--accent);
+        }
+
+        .menu-toggle {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: none;
+            background: rgba(255,255,255,0.05);
+            color: var(--text-primary);
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            font-family: inherit;
+        }
+
+        @media (max-width: 1024px) {
+            .menu-toggle {
+                display: flex;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .invisible {
+            visibility: hidden;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .owner-only {
+            display: none;
+        }
+
+        .owner-only.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Page -->
+    <div id="loginPage" class="login-page">
+        <div class="glass-card login-card">
+            <div class="login-logo">☕</div>
+            <h1 class="login-title">Orbit Coffee</h1>
+            <p class="login-subtitle">Sistem POS Coffee Shop</p>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="form-label">Username</label>
+                    <input type="text" id="loginUsername" class="form-input" placeholder="Masukkan username" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="loginPassword" class="form-input" placeholder="Masukkan password" required>
+                </div>
+                <button type="submit" class="btn">
+                    <span>Masuk</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="appContainer" class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar glass" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <div class="sidebar-logo-icon">☕</div>
+                    <span class="sidebar-logo-text">Orbit Coffee</span>
+                </div>
+            </div>
+            
+            <div class="sidebar-user">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <div class="user-info">
+                    <div class="user-name" id="userName">User</div>
+                    <div class="user-role" id="userRole">role</div>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Menu Utama</div>
+                    <div class="nav-item active" data-page="dashboard">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                        <span>Dashboard</span>
+                    </div>
+                    <div class="nav-item" data-page="kasir">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                        <span>Kasir</span>
+                    </div>
+                    <div class="nav-item" data-page="shift">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <span>Shift</span>
+                    </div>
+                </div>
+                
+                <div class="nav-section">
+                    <div class="nav-section-title">Manajemen</div>
+                    <div class="nav-item" data-page="menu">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="m4 8 16-4"/><path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8"/></svg>
+                        <span>Menu</span>
+                    </div>
+                    <div class="nav-item" data-page="bahan">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                        <span>Bahan</span>
+                    </div>
+                    <div class="nav-item" data-page="pembelian">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                        <span>Pembelian</span>
+                    </div>
+                    <div class="nav-item" data-page="waste">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                        <span>Waste</span>
+                    </div>
+                    <div class="nav-item" data-page="expense">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+                        <span>Expense</span>
+                    </div>
+                </div>
+                
+                <div class="nav-section">
+                    <div class="nav-section-title">Laporan</div>
+                    <div class="nav-item" data-page="laporan">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                        <span>Laporan</span>
+                    </div>
+                    <div class="nav-item" data-page="audit">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h10"/><path d="M9 4v16"/><path d="m3 9 3 3-3 3"/><path d="M14 8V4h8v4"/><path d="M14 12h8"/><path d="M18 12v8"/><path d="M14 16h8"/></svg>
+                        <span>Audit Stok</span>
+                    </div>
+                </div>
+                
+                <div class="nav-section owner-only">
+                    <div class="nav-section-title">Admin</div>
+                    <div class="nav-item" data-page="users">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span>Users</span>
+                    </div>
+                    <div class="nav-item" data-page="printer">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                        <span>Printer</span>
+                    </div>
+                </div>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <button class="btn btn-secondary" id="logoutBtn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                    <span>Keluar</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar glass">
+                <button class="menu-toggle" id="menuToggle">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
+                <h2 class="page-title" id="pageTitle">Dashboard</h2>
+                <div class="top-bar-actions">
+                    <div class="shift-badge" id="shiftBadge">
+                        <span id="shiftStatusIcon">●</span>
+                        <span id="shiftStatusText">Shift Tutup</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <div class="content-area">
+                <!-- Dashboard Page -->
+                <div id="page-dashboard" class="page-section active">
+                    <div class="stats-grid">
+                        <div class="glass-card stat-card">
+                            <div class="stat-label">Penjualan Hari Ini</div>
+                            <div class="stat-value" id="statPenjualan">Rp 0</div>
+                            <div class="stat-change positive">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                                <span>Transaksi</span>
+                            </div>
+                        </div>
+                        <div class="glass-card stat-card">
+                            <div class="stat-label">Transaksi</div>
+                            <div class="stat-value" id="statTransaksi">0</div>
+                            <div class="stat-change">
+                                <span>hari ini</span>
+                            </div>
+                        </div>
+                        <div class="glass-card stat-card">
+                            <div class="stat-label">Profit</div>
+                            <div class="stat-value" id="statProfit">Rp 0</div>
+                            <div class="stat-change positive">
+                                <span>estimasi</span>
+                            </div>
+                        </div>
+                        <div class="glass-card stat-card">
+                            <div class="stat-label">Shift</div>
+                            <div class="stat-value" id="statShift">-</div>
+                            <div class="stat-change" id="statShiftStatus">
+                                <span>status</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="glass-card card">
+                            <div class="card-header">
+                                <h3 class="card-title">Transaksi Terbaru</h3>
+                                <button class="btn btn-sm btn-secondary" onclick="navigateTo('laporan')">Lihat Semua</button>
+                            </div>
+                            <div class="table-container">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Waktu</th>
+                                            <th>Item</th>
+                                            <th>Total</th>
+                                            <th>Metode</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recentTransactions">
+                                        <tr>
+                                            <td colspan="4" style="text-align: center; padding: 32px;">
+                                                <div class="empty-icon">📋</div>
+                                                <div class="empty-title" style="margin-top: 12px;">Belum ada transaksi</div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="glass-card card">
+                            <div class="card-header">
+                                <h3 class="card-title">Stok Menipis</h3>
+                                <button class="btn btn-sm btn-secondary" onclick="navigateTo('bahan')">Kelola Stok</button>
+                            </div>
+                            <div class="table-container">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Bahan</th>
+                                            <th>Stok</th>
+                                            <th>Satuan</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="lowStockItems">
+                                        <tr>
+                                            <td colspan="4" style="text-align: center; padding: 32px;">
+                                                <div class="empty-icon">📦</div>
+                                                <div class="empty-title" style="margin-top: 12px;">Stok Aman</div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kasir Page -->
+                <div id="page-kasir" class="page-section">
+                    <div class="kasir-layout">
+                        <div class="glass-card menu-section">
+                            <div class="menu-categories" id="menuCategories">
+                                <button class="category-btn active" data-category="all">Semua</button>
+                            </div>
+                            <div class="menu-grid" id="menuGrid">
+                                <!-- Menu items will be loaded here -->
+                            </div>
+                        </div>
+
+                        <div class="glass-card cart-section">
+                            <div class="cart-header">
+                                <h3 class="cart-title">Pesanan</h3>
+                            </div>
+                            <div class="cart-items" id="cartItems">
+                                <div class="empty-state">
+                                    <div class="empty-icon">🛒</div>
+                                    <div class="empty-title">Keranjang Kosong</div>
+                                    <div class="empty-text">Pilih menu untuk memulai</div>
+                                </div>
+                            </div>
+                            <div class="cart-footer">
+                                <div class="cart-summary">
+                                    <div class="summary-row">
+                                        <span>Subtotal</span>
+                                        <span id="cartSubtotal">Rp 0</span>
+                                    </div>
+                                    <div class="summary-row">
+                                        <span>PPN (10%)</span>
+                                        <span id="cartTax">Rp 0</span>
+                                    </div>
+                                    <div class="summary-row total">
+                                        <span>Total</span>
+                                        <span id="cartTotal">Rp 0</span>
+                                    </div>
+                                </div>
+
+                                <div class="payment-methods">
+                                    <button class="payment-btn active" data-payment="tunai">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01"/><path d="M18 12h.01"/></svg>
+                                        Tunai
+                                    </button>
+                                    <button class="payment-btn" data-payment="qris">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5"/><path d="M7 7h4v4H7z"/><path d="M13 7h4v4h-4z"/><path d="M7 13h4v4H7z"/><path d="M13 13h4v4h-4z"/></svg>
+                                        QRIS
+                                    </button>
+                                </div>
+
+                                <div id="cashPaymentSection">
+                                    <div class="quick-cash">
+                                        <button class="quick-cash-btn" data-amount="1000">1K</button>
+                                        <button class="quick-cash-btn" data-amount="2000">2K</button>
+                                        <button class="quick-cash-btn" data-amount="5000">5K</button>
+                                        <button class="quick-cash-btn" data-amount="10000">10K</button>
+                                        <button class="quick-cash-btn" data-amount="20000">20K</button>
+                                        <button class="quick-cash-btn" data-amount="50000">50K</button>
+                                        <button class="quick-cash-btn" data-amount="100000">100K</button>
+                                        <button class="quick-cash-btn" data-amount="0">Uang Pas</button>
+                                    </div>
+                                    <div class="form-group cash-input-group">
+                                        <label class="form-label">Uang Diterima</label>
+                                        <input type="text" id="cashReceived" class="form-input cash-input" placeholder="0" readonly>
+                                    </div>
+                                    <div class="change-display" id="changeDisplay" style="display: none;">
+                                        <div class="change-label">Kembalian</div>
+                                        <div class="change-value" id="changeAmount">Rp 0</div>
+                                    </div>
+                                </div>
+
+                                <button class="btn btn-success" id="btnProsesPembayaran" disabled>
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                                    Proses Pembayaran
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Shift Page -->
+                <div id="page-shift" class="page-section">
+                    <div class="glass-card shift-status" id="shiftClosedView">
+                        <div class="shift-icon">🔒</div>
+                        <h2 class="shift-status-title">Shift Tutup</h2>
+                        <p class="shift-status-text">Buka shift untuk memulai transaksi</p>
+                        <div class="shift-form">
+                            <div class="form-group">
+                                <label class="form-label">Kas Awal (Rp)</label>
+                                <input type="number" id="kasAwal" class="form-input" placeholder="Masukkan kas awal" min="0">
+                            </div>
+                            <button class="btn btn-success" id="btnBukaShift">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                                Buka Shift
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="glass-card shift-status hidden" id="shiftOpenView">
+                        <div class="shift-icon" style="background: rgba(16, 185, 129, 0.15);">🔓</div>
+                        <h2 class="shift-status-title">Shift Aktif</h2>
+                        <p class="shift-status-text" id="shiftOpenTime">Dimulai: -</p>
+                        
+                        <div class="shift-info-grid">
+                            <div class="glass-card shift-info-item">
+                                <div class="shift-info-label">Kas Awal</div>
+                                <div class="shift-info-value" id="displayKasAwal">Rp 0</div>
+                            </div>
+                            <div class="glass-card shift-info-item">
+                                <div class="shift-info-label">Transaksi Tunai</div>
+                                <div class="shift-info-value" id="displayTransaksiTunai">Rp 0</div>
+                            </div>
+                            <div class="glass-card shift-info-item">
+                                <div class="shift-info-label">Transaksi QRIS</div>
+                                <div class="shift-info-value" id="displayTransaksiQris">Rp 0</div>
+                            </div>
+                            <div class="glass-card shift-info-item">
+                                <div class="shift-info-label">Total Transaksi</div>
+                                <div class="shift-info-value" id="displayTotalTransaksi">0</div>
+                            </div>
+                        </div>
+
+                        <div class="shift-form">
+                            <div class="form-group">
+                                <label class="form-label">Kas Aktual (Rp)</label>
+                                <input type="number" id="kasAktual" class="form-input" placeholder="Masukkan jumlah uang di kasir" min="0">
+                            </div>
+                            <button class="btn btn-danger" id="btnTutupShift">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l-4 2"/></svg>
+                                Tutup Shift
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="glass-card shift-status hidden" id="shiftSummaryView">
+                        <div class="shift-icon" style="background: rgba(47, 107, 255, 0.15);">📊</div>
+                        <h2 class="shift-status-title">Ringkasan Shift</h2>
+                        <p class="shift-status-text">Shift telah ditutup</p>
+                        
+                        <div class="shift-info-grid">
+                            <div class="glass-card shift-info-item">
+                                <div class="shift-info-label">Kas Awal</div>
+                                <div class="shift-info-value" id="summaryKasAwal">Rp 0</div>
+                            </div>
+                            <div class="glass-card shift-info-item">
+                                <div class="shift-info-label">Expected Cash</div>
+                                <div class="shift-info-value" id="summaryExpectedCash">Rp 0</div>
+                            </div>
+                            <div class="glass-card shift-info-item">
+                                <div class="shift-info-label">Kas Aktual</div>
+                                <div class="shift-info-value" id="summaryKasAktual">Rp 0</div>
+                            </div>
+                            <div class="glass-card shift-info-item">
+                                <div class="shift-info-label">Selisih</div>
+                                <div class="shift-info-value" id="summarySelisih">Rp 0</div>
+                            </div>
+                        </div>
+
+                        <div id="selisihWarning" class="badge badge-warning" style="margin-bottom: 24px; padding: 12px 20px; font-size: 14px;">
+                            ⚠️ Terdapat selisih kas. Mohon periksa kembali.
+                        </div>
+
+                        <button class="btn" onclick="resetShiftView()">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 12"/><path d="M3 3v9h9"/></svg>
+                            Kembali
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Menu Page -->
+                <div id="page-menu" class="page-section">
+                    <div class="card-header" style="margin-bottom: 24px;">
+                        <h3 class="card-title">Daftar Menu</h3>
+                        <button class="btn btn-sm" id="btnTambahMenu">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            Tambah Menu
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Nama</th>
+                                    <th>Kategori</th>
+                                    <th>Harga Jual</th>
+                                    <th>HPP</th>
+                                    <th>Profit</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="menuTableBody">
+                                <!-- Menu items will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Bahan Page -->
+                <div id="page-bahan" class="page-section">
+                    <div class="card-header" style="margin-bottom: 24px;">
+                        <h3 class="card-title">Daftar Bahan</h3>
+                        <button class="btn btn-sm" id="btnTambahBahan">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            Tambah Bahan
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Nama</th>
+                                    <th>Satuan</th>
+                                    <th>Stok</th>
+                                    <th>Harga/Unit</th>
+                                    <th>Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bahanTableBody">
+                                <!-- Bahan items will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Pembelian Page -->
+                <div id="page-pembelian" class="page-section">
+                    <div class="card-header" style="margin-bottom: 24px;">
+                        <h3 class="card-title">Riwayat Pembelian</h3>
+                        <button class="btn btn-sm" id="btnTambahPembelian">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            Tambah Pembelian
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Tanggal</th>
+                                    <th>Bahan</th>
+                                    <th>Jumlah</th>
+                                    <th>Harga</th>
+                                    <th>Total</th>
+                                    <th>Supplier</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pembelianTableBody">
+                                <!-- Pembelian items will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Waste Page -->
+                <div id="page-waste" class="page-section">
+                    <div class="card-header" style="margin-bottom: 24px;">
+                        <h3 class="card-title">Waste / Pembuangan</h3>
+                        <button class="btn btn-sm" id="btnTambahWaste">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            Catat Waste
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Tanggal</th>
+                                    <th>Bahan</th>
+                                    <th>Jumlah</th>
+                                    <th>Alasan</th>
+                                    <th>Kerugian</th>
+                                </tr>
+                            </thead>
+                            <tbody id="wasteTableBody">
+                                <!-- Waste items will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Expense Page -->
+                <div id="page-expense" class="page-section">
+                    <div class="card-header" style="margin-bottom: 24px;">
+                        <h3 class="card-title">Pengeluaran</h3>
+                        <button class="btn btn-sm" id="btnTambahExpense">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            Tambah Pengeluaran
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Tanggal</th>
+                                    <th>Kategori</th>
+                                    <th>Deskripsi</th>
+                                    <th>Jumlah</th>
+                                    <th>Periode</th>
+                                </tr>
+                            </thead>
+                            <tbody id="expenseTableBody">
+                                <!-- Expense items will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Laporan Page -->
+                <div id="page-laporan" class="page-section">
+                    <div class="report-card glass-card">
+                        <div class="report-header">
+                            <h3 class="card-title">Laporan Keuangan</h3>
+                            <div class="report-period">
+                                <button class="period-btn active" data-period="hari">Hari Ini</button>
+                                <button class="period-btn" data-period="bulan">Bulan Ini</button>
+                            </div>
+                        </div>
+
+                        <div class="stats-grid" style="margin-bottom: 24px;">
+                            <div class="glass-card stat-card">
+                                <div class="stat-label">Total Penjualan</div>
+                                <div class="stat-value" id="reportPenjualan">Rp 0</div>
+                            </div>
+                            <div class="glass-card stat-card">
+                                <div class="stat-label">Total HPP</div>
+                                <div class="stat-value" id="reportHPP">Rp 0</div>
+                            </div>
+                            <div class="glass-card stat-card">
+                                <div class="stat-label">Gross Profit</div>
+                                <div class="stat-value" id="reportProfit">Rp 0</div>
+                            </div>
+                            <div class="glass-card stat-card">
+                                <div class="stat-label">Waste</div>
+                                <div class="stat-value" id="reportWaste">Rp 0</div>
+                            </div>
+                            <div class="glass-card stat-card">
+                                <div class="stat-label">Expense</div>
+                                <div class="stat-value" id="reportExpense">Rp 0</div>
+                            </div>
+                            <div class="glass-card stat-card">
+                                <div class="stat-label">Net Profit</div>
+                                <div class="stat-value" id="reportNetProfit">Rp 0</div>
+                            </div>
+                        </div>
+
+                        <div class="glass-card">
+                            <div class="card-header">
+                                <h3 class="card-title">Detail Transaksi</h3>
+                            </div>
+                            <div class="table-container">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Tanggal</th>
+                                            <th>No. Transaksi</th>
+                                            <th>Item</th>
+                                            <th>Total</th>
+                                            <th>Metode</th>
+                                            <th>Profit</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="laporanTransaksiBody">
+                                        <!-- Transactions will be loaded here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Audit Page -->
+                <div id="page-audit" class="page-section">
+                    <div class="card-header" style="margin-bottom: 24px;">
+                        <h3 class="card-title">Audit Stok</h3>
+                        <button class="btn btn-sm" id="btnTambahAudit">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            Audit Baru
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Tanggal</th>
+                                    <th>Bahan</th>
+                                    <th>Stok Sistem</th>
+                                    <th>Stok Fisik</th>
+                                    <th>Selisih</th>
+                                    <th>Catatan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="auditTableBody">
+                                <!-- Audit items will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Users Page -->
+                <div id="page-users" class="page-section">
+                    <div class="card-header" style="margin-bottom: 24px;">
+                        <h3 class="card-title">Manajemen User</h3>
+                        <button class="btn btn-sm" id="btnTambahUser">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            Tambah User
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Role</th>
+                                    <th>Dibuat</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <!-- Users will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Printer Page -->
+                <div id="page-printer" class="page-section">
+                    <div class="grid-2">
+                        <div class="glass-card card">
+                            <div class="card-header">
+                                <h3 class="card-title">Pengaturan Printer</h3>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Nama Toko</label>
+                                <input type="text" id="printerStoreName" class="form-input" value="Orbit Coffee">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Alamat</label>
+                                <textarea id="printerAddress" class="form-input" rows="2">Jl. Coffee No. 123</textarea>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Stok Thermal Roll</label>
+                                <input type="number" id="printerStock" class="form-input" value="100" min="0">
+                            </div>
+                            <button class="btn btn-sm" id="btnSimpanPrinter">
+                                Simpan Pengaturan
+                            </button>
+                        </div>
+
+                        <div class="glass-card card">
+                            <div class="card-header">
+                                <h3 class="card-title">Test Print</h3>
+                            </div>
+                            <div class="receipt" id="testReceipt">
+                                <div class="receipt-header">
+                                    <div class="receipt-title">Orbit Coffee</div>
+                                    <div>Jl. Coffee No. 123</div>
+                                    <div>------------------------</div>
+                                </div>
+                                <div class="receipt-item">
+                                    <span>Test Item x1</span>
+                                    <span>Rp 10.000</span>
+                                </div>
+                                <div class="receipt-total">
+                                    <div class="receipt-item">
+                                        <span>TOTAL</span>
+                                        <span>Rp 10.000</span>
+                                    </div>
+                                </div>
+                                <div class="receipt-footer">
+                                    <div>Terima kasih!</div>
+                                </div>
+                            </div>
+                            <button class="btn btn-sm btn-secondary" id="btnTestPrint" style="margin-top: 16px; width: 100%;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                                Test Print
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Modals -->
+    <!-- Modal Menu -->
+    <div class="modal-overlay" id="modalMenu">
+        <div class="modal glass-card">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalMenuTitle">Tambah Menu</h3>
+                <button class="modal-close" onclick="closeModal('modalMenu')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="formMenu">
+                    <input type="hidden" id="menuId">
+                    <div class="form-group">
+                        <label class="form-label">Nama Menu</label>
+                        <input type="text" id="menuNama" class="form-input" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Kategori</label>
+                            <select id="menuKategori" class="form-input" required>
+                                <option value="">Pilih Kategori</option>
+                                <option value="coffee">Coffee</option>
+                                <option value="non-coffee">Non-Coffee</option>
+                                <option value="food">Food</option>
+                                <option value="snack">Snack</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Harga Jual (Rp)</label>
+                            <input type="number" id="menuHarga" class="form-input" required min="0">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Resep (Bahan)</label>
+                        <div id="resepList">
+                            <!-- Recipe items will be added here -->
+                        </div>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="addResepItem()" style="margin-top: 12px;">
+                            + Tambah Bahan
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modalMenu')">Batal</button>
+                <button class="btn" onclick="saveMenu()">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Bahan -->
+    <div class="modal-overlay" id="modalBahan">
+        <div class="modal glass-card">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalBahanTitle">Tambah Bahan</h3>
+                <button class="modal-close" onclick="closeModal('modalBahan')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="formBahan">
+                    <input type="hidden" id="bahanId">
+                    <div class="form-group">
+                        <label class="form-label">Nama Bahan</label>
+                        <input type="text" id="bahanNama" class="form-input" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Satuan</label>
+                            <select id="bahanSatuan" class="form-input" required>
+                                <option value="">Pilih Satuan</option>
+                                <option value="gr">Gram (gr)</option>
+                                <option value="kg">Kilogram (kg)</option>
+                                <option value="ml">Mililiter (ml)</option>
+                                <option value="liter">Liter</option>
+                                <option value="pcs">Pieces (pcs)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Stok Awal</label>
+                            <input type="number" id="bahanStok" class="form-input" required min="0" step="0.01">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Harga per Unit (Rp)</label>
+                        <input type="number" id="bahanHarga" class="form-input" required min="0">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modalBahan')">Batal</button>
+                <button class="btn" onclick="saveBahan()">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pembelian -->
+    <div class="modal-overlay" id="modalPembelian">
+        <div class="modal glass-card">
+            <div class="modal-header">
+                <h3 class="modal-title">Tambah Pembelian</h3>
+                <button class="modal-close" onclick="closeModal('modalPembelian')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="formPembelian">
+                    <div class="form-group">
+                        <label class="form-label">Bahan</label>
+                        <select id="pembelianBahan" class="form-input" required>
+                            <option value="">Pilih Bahan</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Jumlah</label>
+                            <input type="number" id="pembelianJumlah" class="form-input" required min="0.01" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Harga Total (Rp)</label>
+                            <input type="number" id="pembelianHarga" class="form-input" required min="0">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Supplier</label>
+                        <input type="text" id="pembelianSupplier" class="form-input" placeholder="Nama supplier (opsional)">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modalPembelian')">Batal</button>
+                <button class="btn" onclick="savePembelian()">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Waste -->
+    <div class="modal-overlay" id="modalWaste">
+        <div class="modal glass-card">
+            <div class="modal-header">
+                <h3 class="modal-title">Catat Waste</h3>
+                <button class="modal-close" onclick="closeModal('modalWaste')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="formWaste">
+                    <div class="form-group">
+                        <label class="form-label">Bahan</label>
+                        <select id="wasteBahan" class="form-input" required>
+                            <option value="">Pilih Bahan</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Jumlah</label>
+                        <input type="number" id="wasteJumlah" class="form-input" required min="0.01" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Alasan</label>
+                        <select id="wasteAlasan" class="form-input" required>
+                            <option value="">Pilih Alasan</option>
+                            <option value="kadaluarsa">Kadaluarsa</option>
+                            <option value="rusak">Rusak</option>
+                            <option value="salah_buat">Salah Buat</option>
+                            <option value="lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modalWaste')">Batal</button>
+                <button class="btn" onclick="saveWaste()">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Expense -->
+    <div class="modal-overlay" id="modalExpense">
+        <div class="modal glass-card">
+            <div class="modal-header">
+                <h3 class="modal-title">Tambah Pengeluaran</h3>
+                <button class="modal-close" onclick="closeModal('modalExpense')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="formExpense">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Kategori</label>
+                            <select id="expenseKategori" class="form-input" required>
+                                <option value="">Pilih Kategori</option>
+                                <option value="sewa">Sewa</option>
+                                <option value="listrik">Listrik</option>
+                                <option value="air">Air</option>
+                                <option value="gaji">Gaji</option>
+                                <option value="internet">Internet</option>
+                                <option value="lainnya">Lainnya</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Jumlah (Rp)</label>
+                            <input type="number" id="expenseJumlah" class="form-input" required min="0">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Deskripsi</label>
+                        <input type="text" id="expenseDeskripsi" class="form-input" placeholder="Deskripsi pengeluaran">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Periode</label>
+                        <select id="expensePeriode" class="form-input" required>
+                            <option value="harian">Harian</option>
+                            <option value="bulanan">Bulanan</option>
+                            <option value="tahunan">Tahunan</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modalExpense')">Batal</button>
+                <button class="btn" onclick="saveExpense()">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Audit -->
+    <div class="modal-overlay" id="modalAudit">
+        <div class="modal glass-card">
+            <div class="modal-header">
+                <h3 class="modal-title">Audit Stok</h3>
+                <button class="modal-close" onclick="closeModal('modalAudit')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="formAudit">
+                    <div class="form-group">
+                        <label class="form-label">Bahan</label>
+                        <select id="auditBahan" class="form-input" required>
+                            <option value="">Pilih Bahan</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Stok Sistem</label>
+                        <input type="text" id="auditStokSistem" class="form-input" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Stok Fisik</label>
+                        <input type="number" id="auditStokFisik" class="form-input" required min="0" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Catatan</label>
+                        <textarea id="auditCatatan" class="form-input" rows="2" placeholder="Catatan audit (opsional)"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modalAudit')">Batal</button>
+                <button class="btn" onclick="saveAudit()">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal User -->
+    <div class="modal-overlay" id="modalUser">
+        <div class="modal glass-card">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalUserTitle">Tambah User</h3>
+                <button class="modal-close" onclick="closeModal('modalUser')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="formUser">
+                    <input type="hidden" id="userId">
+                    <div class="form-group">
+                        <label class="form-label">Username</label>
+                        <input type="text" id="userUsername" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" id="userPassword" class="form-input" placeholder="Kosongkan jika tidak diubah">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Role</label>
+                        <select id="userRole" class="form-input" required>
+                            <option value="karyawan">Karyawan</option>
+                            <option value="owner">Owner</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modalUser')">Batal</button>
+                <button class="btn" onclick="saveUser()">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div class="modal-overlay" id="modalReceipt">
+        <div class="modal glass-card" style="max-width: 360px;">
+            <div class="modal-header">
+                <h3 class="modal-title">Struk Pembayaran</h3>
+                <button class="modal-close" onclick="closeModal('modalReceipt')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="receipt" id="receiptContent">
+                    <!-- Receipt content will be generated here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modalReceipt')">Tutup</button>
+                <button class="btn" id="btnPrintReceipt">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                    Print
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
